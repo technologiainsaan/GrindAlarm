@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GrindAlarm Phase 4 Interactive Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #0E0E10; }
+    ::-webkit-scrollbar-thumb { background: #2C2C34; border-radius: 4px; }
+    * { -webkit-tap-highlight-color: transparent; user-select: none; }
+    .phone-container {
+      max-width: 410px;
+      height: 820px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.9), 0 0 0 10px #1E1E24, 0 0 0 12px #2A2A34;
+    }
+    @keyframes pulseAlarmRing {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255, 45, 85, 0.4); }
+      50% { transform: scale(1.15); box-shadow: 0 0 45px rgba(255, 45, 85, 0.85); }
+    }
+    .pulse-ring-active { animation: pulseAlarmRing 1s infinite ease-in-out; }
+    @keyframes slideDownTelegram {
+      0% { transform: translateY(-100%); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .telegram-toast { animation: slideDownTelegram 0.3s ease-out; }
+  </style>
+</head>
+<body class="bg-[#050507] text-[#F5F5F7] min-h-screen flex items-center justify-center p-4 antialiased font-sans">
+
+  <!-- Mobile Frame Container -->
+  <div class="phone-container w-full bg-[#0E0E10] rounded-[44px] flex flex-col relative overflow-hidden border border-[#2C2C34]/50">
+    
+    <!-- Phone Top Notch / Status Bar -->
+    <div class="pt-3 px-7 pb-2 flex justify-between items-center text-xs text-[#A1A1A6] font-medium z-30 select-none">
+      <span id="current-time">09:41</span>
+      <div class="w-20 h-4 bg-[#1A1A1E] rounded-full border border-[#2C2C34]/40 flex items-center justify-center">
+        <div class="w-2.5 h-2.5 bg-[#0E0E10] rounded-full mr-2"></div>
+        <div class="w-1.5 h-1.5 bg-[#2C2C34] rounded-full"></div>
+      </div>
+      <div class="flex items-center space-x-1.5">
+        <i class="fa-solid fa-signal text-[10px]"></i>
+        <i class="fa-solid fa-wifi text-[10px]"></i>
+        <i class="fa-solid fa-battery-full text-xs text-[#30D158]"></i>
+      </div>
+    </div>
+
+    <!-- Live Telegram Toast Alert Simulator -->
+    <div id="telegram-toast" class="hidden absolute top-12 left-4 right-4 z-50 telegram-toast bg-[#1C2733] border border-[#2A3E52] rounded-2xl p-3 shadow-2xl">
+      <div class="flex items-start space-x-3">
+        <div class="w-8 h-8 rounded-full bg-[#2AABEE] text-white flex items-center justify-center text-sm shrink-0 mt-0.5">
+          <i class="fa-brands fa-telegram"></i>
+        </div>
+        <div class="flex-1">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-[#2AABEE]">Telegram Bot Alert</span>
+            <span class="text-[9px] text-[#A1A1A6]">Just now</span>
+          </div>
+          <p id="tg-toast-msg" class="text-xs text-white mt-1 leading-snug">
+            🚨 Missed Deadline Alert!
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Top Bar -->
+    <div class="px-5 py-3 flex items-center justify-between border-b border-[#1A1A1E] z-20 bg-[#0E0E10]/90 backdrop-blur">
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#6C5CE7] to-[#00E5FF] flex items-center justify-center shadow-lg shadow-[#6C5CE7]/20">
+          <i class="fa-solid fa-bolt text-white text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">GrindAlarm</h1>
+          <p id="sub-stats" class="text-[10px] font-medium text-[#A1A1A6]">3 pending • 1 overdue</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <!-- AI Routine Scan Button -->
+        <button onclick="openScanSheet()" title="AI Routine Scanner (Gemini 2.5)" class="w-9 h-9 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/30 flex items-center justify-center text-[#00E5FF] hover:bg-[#00E5FF]/20 active:scale-95 transition">
+          <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+        </button>
+        <!-- Simulate Loud Alarm Trigger Button -->
+        <button onclick="triggerAlarmRing(null)" title="Simulate Phase 2 Native Alarm" class="w-9 h-9 rounded-xl bg-[#FF2D55]/15 border border-[#FF2D55]/30 flex items-center justify-center text-[#FF2D55] hover:bg-[#FF2D55]/30 active:scale-95 transition">
+          <i class="fa-solid fa-bell text-xs"></i>
+        </button>
+        <!-- Settings Button -->
+        <button onclick="openSettingsModal()" title="Settings & Integrations" class="w-9 h-9 rounded-xl bg-[#1A1A1E] border border-[#2C2C34] flex items-center justify-center text-[#A1A1A6] hover:text-white hover:bg-[#24242A] active:scale-95 transition">
+          <i class="fa-solid fa-gear text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Main View -->
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+      
+      <!-- Today's Progress Card -->
+      <div class="bg-[#1A1A1E] border border-[#2C2C34] rounded-2xl p-4 shadow-xl">
+        <div class="flex justify-between items-center mb-2.5">
+          <span class="text-[11px] font-bold tracking-widest text-[#A1A1A6]">TODAY'S GRIND</span>
+          <span id="badge-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#6C5CE7]/15 border border-[#6C5CE7]/40 text-[#8C7CFF]">
+            LOCKED IN 🎯
+          </span>
+        </div>
+
+        <div class="flex items-baseline space-x-2 mb-2.5">
+          <span id="progress-percent" class="text-3xl font-black tracking-tight text-white">25%</span>
+          <span id="progress-summary" class="text-xs font-medium text-[#A1A1A6]">1 of 4 completed</span>
+        </div>
+
+        <div class="w-full h-2.5 bg-[#24242A] rounded-full overflow-hidden p-0.5 mb-3.5">
+          <div id="progress-fill" class="h-full rounded-full bg-gradient-to-r from-[#6C5CE7] to-[#30D158] transition-all duration-500 ease-out" style="width: 25%"></div>
+        </div>
+
+        <div class="flex items-center space-x-2 text-[11px] font-semibold">
+          <div class="px-2.5 py-1 rounded-lg bg-[#30D158]/10 border border-[#30D158]/20 text-[#30D158] flex items-center space-x-1">
+            <i class="fa-regular fa-circle-check text-[10px]"></i>
+            <span id="stat-done">1 Done</span>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-[#00E5FF]/10 border border-[#00E5FF]/20 text-[#00E5FF] flex items-center space-x-1">
+            <i class="fa-regular fa-clock text-[10px]"></i>
+            <span id="stat-pending">3 Pending</span>
+          </div>
+          <div id="stat-overdue-chip" class="px-2.5 py-1 rounded-lg bg-[#FF453A]/10 border border-[#FF453A]/20 text-[#FF453A] flex items-center space-x-1">
+            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
+            <span id="stat-overdue">1 Overdue</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal Category Chips -->
+      <div class="flex items-center space-x-2 overflow-x-auto pb-1 no-scrollbar text-xs">
+        <button onclick="setCategoryFilter('All')" id="cat-All" class="cat-btn px-3.5 py-1.5 rounded-full bg-[#6C5CE7] text-white font-semibold whitespace-nowrap border border-[#8C7CFF] transition">
+          All
+        </button>
+        <button onclick="setCategoryFilter('Workout')" id="cat-Workout" class="cat-btn px-3.5 py-1.5 rounded-full bg-[#1A1A1E] text-[#A1A1A6] font-medium whitespace-nowrap border border-[#2C2C34] hover:text-white transition">
+          Workout
+        </button>
+        <button onclick="setCategoryFilter('Syllabus')" id="cat-Syllabus" class="cat-btn px-3.5 py-1.5 rounded-full bg-[#1A1A1E] text-[#A1A1A6] font-medium whitespace-nowrap border border-[#2C2C34] hover:text-white transition">
+          Syllabus
+        </button>
+        <button onclick="setCategoryFilter('Grind Work')" id="cat-Grind Work" class="cat-btn px-3.5 py-1.5 rounded-full bg-[#1A1A1E] text-[#A1A1A6] font-medium whitespace-nowrap border border-[#2C2C34] hover:text-white transition">
+          Grind Work
+        </button>
+        <button onclick="setCategoryFilter('Assignment')" id="cat-Assignment" class="cat-btn px-3.5 py-1.5 rounded-full bg-[#1A1A1E] text-[#A1A1A6] font-medium whitespace-nowrap border border-[#2C2C34] hover:text-white transition">
+          Assignment
+        </button>
+        <button onclick="promptNewCategory()" class="px-2.5 py-1.5 rounded-full bg-[#1A1A1E]/60 text-[#A1A1A6] text-xs font-medium border border-dashed border-[#2C2C34] hover:border-[#6C5CE7] hover:text-[#6C5CE7] whitespace-nowrap transition">
+          + Cat
+        </button>
+      </div>
+
+      <!-- Priority Filter & Sort Bar -->
+      <div class="flex items-center justify-between text-xs pt-1">
+        <div class="flex items-center space-x-1.5">
+          <button onclick="setPriorityFilter(null)" id="prio-all" class="prio-btn px-2.5 py-1 rounded-md bg-[#24242A] text-white text-[11px] font-semibold">
+            All
+          </button>
+          <button onclick="setPriorityFilter('high')" id="prio-high" class="prio-btn px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-[#2C2C34] text-[#FF453A] text-[11px] font-medium">
+            • High
+          </button>
+          <button onclick="setPriorityFilter('medium')" id="prio-medium" class="prio-btn px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-[#2C2C34] text-[#FF9F0A] text-[11px] font-medium">
+            • Med
+          </button>
+          <button onclick="setPriorityFilter('low')" id="prio-low" class="prio-btn px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-[#2C2C34] text-[#30D158] text-[11px] font-medium">
+            • Low
+          </button>
+        </div>
+
+        <button onclick="toggleSort()" class="flex items-center space-x-1 px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-[#2C2C34] text-[11px] text-[#A1A1A6] hover:text-white">
+          <i class="fa-solid fa-arrow-down-short-wide text-[10px]"></i>
+          <span id="sort-label">Deadline</span>
+        </button>
+      </div>
+
+      <!-- Task List Container -->
+      <div id="task-list" class="space-y-2.5 pb-20"></div>
+    </div>
+
+    <!-- Floating Action Buttons -->
+    <div class="absolute bottom-6 right-6 flex flex-col items-end space-y-2.5 z-30">
+      <button onclick="openScanSheet()" title="Scan Routine (PDF/Photo)" class="w-11 h-11 rounded-2xl bg-[#1A1A1E] border border-[#2C2C34] text-[#00E5FF] shadow-lg flex items-center justify-center hover:bg-[#24242A] active:scale-95 transition">
+        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+      </button>
+      <button onclick="openAddModal()" class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-[#6C5CE7] to-[#8C7CFF] text-white font-bold text-sm shadow-xl shadow-[#6C5CE7]/30 flex items-center space-x-2 active:scale-95 transition">
+        <i class="fa-solid fa-plus text-sm"></i>
+        <span>Lock In Grind</span>
+      </button>
+    </div>
+
+    <!-- Bottom Android Nav Bar -->
+    <div class="py-2 flex justify-center items-center z-30 bg-[#0E0E10] border-t border-[#1A1A1E]">
+      <div class="w-32 h-1 bg-[#2C2C34] rounded-full"></div>
+    </div>
+
+    <!-- ================= FULL-SCREEN ALARM RING SCREEN ================= -->
+    <div id="alarm-ring-screen" class="hidden absolute inset-0 z-50 bg-[#0E0E10] flex flex-col justify-between p-6">
+      <div class="flex flex-col items-center pt-8 text-center">
+        <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#FF453A]/20 border border-[#FF453A]/50 text-[#FF453A] text-xs font-black tracking-widest uppercase mb-6">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Deadline Breached</span>
+        </div>
+        <div class="w-28 h-28 rounded-full bg-[#FF2D55]/15 border-2 border-[#FF2D55]/80 flex items-center justify-center text-[#FF2D55] text-4xl mb-6 pulse-ring-active shadow-2xl">
+          <i class="fa-solid fa-bell"></i>
+        </div>
+        <h2 class="text-2xl font-black text-white tracking-tight leading-tight">NO EXCUSES. LOCK IN.</h2>
+        <p class="text-xs text-[#A1A1A6] mt-1.5">Your deadline has arrived. Finish the mission now.</p>
+      </div>
+
+      <div class="bg-[#1A1A1E] border-2 border-[#FF453A]/50 rounded-2xl p-4 shadow-2xl">
+        <div class="flex justify-between items-center mb-2.5">
+          <span id="ring-category" class="px-2.5 py-1 rounded-md bg-[#24242A] text-[#A1A1A6] text-[10px] font-bold border border-[#2C2C34]">Syllabus</span>
+          <span id="ring-priority" class="px-2.5 py-1 rounded-md bg-[#FF453A]/20 text-[#FF453A] text-[10px] font-bold border border-[#FF453A]/40 flex items-center space-x-1">
+            <i class="fa-solid fa-angles-up text-[9px]"></i><span>High Priority</span>
+          </span>
+        </div>
+        <p id="ring-title" class="text-base font-bold text-white leading-snug">Revise Operating Systems & Memory Management</p>
+        <div class="mt-3 p-2.5 rounded-xl bg-[#FF2D55]/15 border border-[#FF2D55]/40 flex items-center space-x-2 text-[11px] text-[#FF453A] font-semibold">
+          <i class="fa-solid fa-paper-plane"></i>
+          <span>🚨 Telegram missed deadline alert dispatched to Rohit!</span>
+        </div>
+      </div>
+
+      <div class="space-y-3 pb-4">
+        <button onclick="resolveAlarmDone()" class="w-full py-4 rounded-2xl bg-[#30D158] hover:bg-[#28B94D] text-black font-extrabold text-sm shadow-xl flex items-center justify-center space-x-2 active:scale-95 transition">
+          <i class="fa-solid fa-circle-check text-base"></i><span>Mark as Done & Stop Alarm</span>
+        </button>
+        <button onclick="resolveAlarmSnooze()" class="w-full py-3.5 rounded-2xl bg-[#1A1A1E] hover:bg-[#24242A] border border-[#2C2C34] text-white font-bold text-xs flex items-center justify-center space-x-2 active:scale-95 transition">
+          <i class="fa-solid fa-clock-rotate-left text-[#FF9F0A]"></i><span>Snooze 10 Minutes</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= SETTINGS SCREEN MODAL ================= -->
+    <div id="settings-modal" class="hidden absolute inset-0 z-50 bg-[#0E0E10] flex flex-col p-6 overflow-y-auto">
+      <div class="flex justify-between items-center pb-4 border-b border-[#2C2C34]">
+        <h2 class="text-base font-bold text-white flex items-center space-x-2">
+          <i class="fa-solid fa-gear text-[#A1A1A6]"></i>
+          <span>Settings & Integrations</span>
+        </h2>
+        <button onclick="closeSettingsModal()" class="w-7 h-7 rounded-full bg-[#24242A] text-[#A1A1A6] hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <div class="py-5 space-y-6 flex-1">
+        
+        <!-- Telegram Section -->
+        <div class="space-y-3">
+          <div class="flex items-center space-x-2 text-[#FF2D55] text-xs font-bold tracking-wider">
+            <i class="fa-brands fa-telegram"></i>
+            <span>FRIEND ACCOUNTABILITY BOT</span>
+          </div>
+
+          <div class="bg-[#1A1A1E] border border-[#FF2D55]/40 rounded-2xl p-4 space-y-3.5">
+            <div>
+              <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1">FRIEND'S NAME</label>
+              <input id="input-tg-friend" type="text" value="Rohit (Accountability)" class="w-full bg-[#0E0E10] border border-[#2C2C34] rounded-xl px-3 py-2 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1">TELEGRAM BOT TOKEN</label>
+              <input id="input-tg-token" type="password" value="7123456789:AAHkDemoTokenGrindAlarm" class="w-full bg-[#0E0E10] border border-[#2C2C34] rounded-xl px-3 py-2 text-xs text-white outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1">FRIEND'S CHAT ID</label>
+              <input id="input-tg-chat" type="text" value="987654321" class="w-full bg-[#0E0E10] border border-[#2C2C34] rounded-xl px-3 py-2 text-xs text-white outline-none">
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-lg bg-[#24242A] text-xs">
+              <span class="text-white font-medium">Notify Friend on Done</span>
+              <input id="input-tg-ondone" type="checkbox" checked class="accent-[#30D158]">
+            </div>
+
+            <div class="flex space-x-2 pt-1">
+              <button onclick="saveTelegramConfig()" class="flex-1 py-2.5 rounded-xl bg-[#6C5CE7] text-white text-xs font-bold shadow-md">
+                Save Partner
+              </button>
+              <button onclick="triggerSimulatedTelegramAlert('test')" class="flex-1 py-2.5 rounded-xl bg-[#1A1A1E] border border-[#2AABEE] text-[#2AABEE] text-xs font-bold flex items-center justify-center space-x-1.5">
+                <i class="fa-brands fa-telegram"></i>
+                <span>Send Test Alert</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Gemini Section -->
+        <div class="space-y-3">
+          <div class="flex items-center space-x-2 text-[#00E5FF] text-xs font-bold tracking-wider">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>GEMINI 2.5 ROUTINE VISION</span>
+          </div>
+          <div class="bg-[#1A1A1E] border border-[#2C2C34] rounded-2xl p-4 space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1">GEMINI API KEY</label>
+              <input id="input-api-key" type="password" value="AIzaSyB_DemoKeyGrindAlarm2026Valid" class="w-full bg-[#0E0E10] border border-[#2C2C34] rounded-xl px-3 py-2 text-xs text-white outline-none">
+            </div>
+            <button onclick="alert('Gemini key saved offline!')" class="w-full py-2.5 rounded-xl bg-[#24242A] border border-[#2C2C34] text-white text-xs font-semibold">
+              Save Gemini Key
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Scan Sheet & Routine Review Modal -->
+    <div id="scan-sheet" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end">
+      <div class="bg-[#1A1A1E] border-t border-[#2C2C34] rounded-t-[32px] p-6 space-y-4">
+        <div class="flex justify-between items-center pb-2 border-b border-[#2C2C34]">
+          <h2 class="text-base font-bold text-white flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-[#00E5FF]"></span>
+            <span>Scan Routine with Gemini AI</span>
+          </h2>
+          <button onclick="closeScanSheet()" class="w-7 h-7 rounded-full bg-[#24242A] text-[#A1A1A6] hover:text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+        <div class="space-y-2 pt-1">
+          <button onclick="simulateScan('Handwritten Weekly Schedule.jpg', 'image')" class="w-full p-3.5 rounded-xl bg-[#24242A]/60 border border-[#2C2C34] hover:border-[#00E5FF]/50 text-left flex items-center space-x-3.5 transition">
+            <div class="w-10 h-10 rounded-lg bg-[#00E5FF]/10 text-[#00E5FF] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-camera text-base"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs font-bold text-white">Capture Timetable (Camera)</p>
+              <p class="text-[10px] text-[#A1A1A6]">Snap handwritten notes or whiteboard routine</p>
+            </div>
+          </button>
+          <button onclick="simulateScan('Distributed Systems Syllabus.pdf', 'pdf')" class="w-full p-3.5 rounded-xl bg-[#24242A]/60 border border-[#2C2C34] hover:border-[#00E5FF]/50 text-left flex items-center space-x-3.5 transition">
+            <div class="w-10 h-10 rounded-lg bg-[#FF9F0A]/15 text-[#FF9F0A] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-file-pdf text-base"></i>
+            </div>
+            <div class="flex-1">
+              <p class="text-xs font-bold text-white">Upload Syllabus / Routine PDF</p>
+              <p class="text-[10px] text-[#A1A1A6]">Digital syllabus, assignment milestones, schedules</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Routine Review Screen -->
+    <div id="routine-preview-screen" class="hidden absolute inset-0 z-50 bg-[#0E0E10] flex flex-col justify-between">
+      <div class="pt-3 px-5 pb-3 border-b border-[#2C2C34] flex justify-between items-center bg-[#1A1A1E]">
+        <div>
+          <h2 class="text-sm font-bold text-white flex items-center space-x-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-[#00E5FF] text-xs"></i>
+            <span>Extracted Routine Review</span>
+          </h2>
+          <p id="extracted-source-label" class="text-[10px] text-[#A1A1A6]">4 missions extracted</p>
+        </div>
+        <button onclick="toggleExtractedSelectAll()" id="btn-select-all" class="text-xs text-[#00E5FF] font-semibold">Deselect All</button>
+      </div>
+      <div id="extracted-tasks-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+      <div class="p-4 bg-[#1A1A1E] border-t border-[#2C2C34] space-y-3">
+        <div class="flex justify-between items-center text-xs">
+          <span class="flex items-center space-x-2 text-white font-semibold">
+            <i class="fa-solid fa-bell text-[#FF2D55]"></i><span>Enable Loud Alarm for all</span>
+          </span>
+          <input id="input-routine-alarm" type="checkbox" checked class="w-4 h-4 accent-[#FF2D55]">
+        </div>
+        <button onclick="confirmImportRoutine()" id="btn-import-routine" class="w-full py-3.5 rounded-xl bg-[#30D158] hover:bg-[#28B94D] text-black font-extrabold text-sm shadow-lg flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-check-circle"></i><span id="btn-import-text">Import 4 Missions & Set Alarms</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div id="task-modal" class="hidden absolute inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end">
+      <div class="bg-[#1A1A1E] border-t border-[#2C2C34] rounded-t-[32px] p-6 max-h-[90%] overflow-y-auto space-y-4">
+        <div class="flex justify-between items-center pb-2 border-b border-[#2C2C34]">
+          <h2 class="text-base font-bold text-white flex items-center space-x-2">
+            <span class="w-2 h-2 rounded-full bg-[#00E5FF]"></span><span id="modal-title">New Grind Mission</span>
+          </h2>
+          <button onclick="closeModal()" class="w-7 h-7 rounded-full bg-[#24242A] text-[#A1A1A6] flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1.5 tracking-wider">MISSION TITLE</label>
+          <input id="input-title" type="text" placeholder="e.g. Master LeetCode Graph Algorithms" class="w-full bg-[#0E0E10] border border-[#2C2C34] rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1.5 tracking-wider">CATEGORY</label>
+          <div id="modal-categories" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1.5 tracking-wider">PRIORITY LEVEL</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setModalPriority('high')" id="mp-high" class="prio-select-btn py-2.5 rounded-xl border border-[#FF453A] bg-[#FF453A]/20 text-[#FF453A] text-xs font-bold flex flex-col items-center">
+              <i class="fa-solid fa-angles-up mb-1"></i>High
+            </button>
+            <button onclick="setModalPriority('medium')" id="mp-medium" class="prio-select-btn py-2.5 rounded-xl border border-[#2C2C34] bg-[#0E0E10] text-[#A1A1A6] text-xs font-medium flex flex-col items-center">
+              <i class="fa-solid fa-minus mb-1"></i>Medium
+            </button>
+            <button onclick="setModalPriority('low')" id="mp-low" class="prio-select-btn py-2.5 rounded-xl border border-[#2C2C34] bg-[#0E0E10] text-[#A1A1A6] text-xs font-medium flex flex-col items-center">
+              <i class="fa-solid fa-angle-down mb-1"></i>Low
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-[#A1A1A6] mb-1.5 tracking-wider">DEADLINE TIME</label>
+          <div class="flex gap-2 overflow-x-auto pb-1 text-xs">
+            <button onclick="setPresetDeadline(1)" class="px-2.5 py-1.5 rounded-lg bg-[#24242A] text-[#A1A1A6] whitespace-nowrap border border-[#2C2C34]">+1 Hour</button>
+            <button onclick="setPresetDeadline('tonight')" class="px-2.5 py-1.5 rounded-lg bg-[#24242A] text-[#A1A1A6] whitespace-nowrap border border-[#2C2C34]">Tonight 11:59 PM</button>
+          </div>
+        </div>
+        <div class="bg-[#FF2D55]/10 border border-[#FF2D55]/30 rounded-2xl p-3.5 flex items-start space-x-3">
+          <div class="w-8 h-8 rounded-full bg-[#FF2D55]/20 flex items-center justify-center text-[#FF2D55] shrink-0 mt-0.5">
+            <i class="fa-solid fa-bell text-xs"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-white leading-tight">Ring Loud Alarm + Alert Friend</p>
+            <p class="text-[10px] text-[#A1A1A6] mt-0.5 leading-snug">Blasts maximum volume alarm if deadline misses. Triggers Telegram accountability alert.</p>
+          </div>
+          <input id="input-accountability" type="checkbox" checked class="w-4 h-4 accent-[#FF2D55] rounded cursor-pointer mt-1">
+        </div>
+        <div class="pt-2">
+          <button onclick="saveModalTask()" class="w-full py-3.5 rounded-xl bg-[#6C5CE7] text-white font-bold text-sm shadow-lg shadow-[#6C5CE7]/30">
+            Lock In Grind Mission
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let categories = ['Workout', 'Syllabus', 'Grind Work', 'Assignment'];
+    let selectedCategoryFilter = 'All';
+    let selectedPriorityFilter = null;
+    let sortMode = 'deadline';
+    let activeRingingTask = null;
+    let extractedRoutineItems = [];
+
+    let modalCategory = 'Grind Work';
+    let modalPriority = 'high';
+    let modalDeadline = new Date();
+    modalDeadline.setHours(23, 59, 0, 0);
+
+    let tasks = [
+      { id: '1', title: 'Morning 5km Run & Core Calisthenics', category: 'Workout', priority: 'high', deadline: new Date(Date.now() - 7200000), isCompleted: true, notifyFriendOnMiss: true },
+      { id: '2', title: 'Revise Operating Systems & Memory Management', category: 'Syllabus', priority: 'high', deadline: new Date(Date.now() - 1800000), isCompleted: false, notifyFriendOnMiss: true },
+      { id: '3', title: 'Complete Distributed Systems Project Milestone 1', category: 'Assignment', priority: 'medium', deadline: new Date(Date.now() + 10800000), isCompleted: false, notifyFriendOnMiss: false },
+      { id: '4', title: 'Solve 3 LeetCode Graph Problems (Hard)', category: 'Grind Work', priority: 'low', deadline: new Date(Date.now() + 18000000), isCompleted: false, notifyFriendOnMiss: true }
+    ];
+
+    const priorityColors = { high: '#FF453A', medium: '#FF9F0A', low: '#30D158' };
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('current-time').innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function formatRelative(dt, isCompleted) {
+      if (isCompleted) return 'Completed';
+      const diff = dt - new Date();
+      if (diff < 0) {
+        const mins = Math.abs(Math.floor(diff / 60000));
+        return mins > 60 ? `Overdue by ${Math.floor(mins/60)}h` : `Overdue by ${mins}m`;
+      } else {
+        const mins = Math.floor(diff / 60000);
+        return mins > 60 ? `${Math.floor(mins/60)}h ${mins%60}m left` : `${mins}m left`;
+      }
+    }
+
+    function formatTime(dt) { return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+    function render() {
+      let filtered = tasks.filter(t => {
+        if (selectedCategoryFilter !== 'All' && t.category !== selectedCategoryFilter) return false;
+        if (selectedPriorityFilter && t.priority !== selectedPriorityFilter) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (a.isCompleted !== b.isCompleted) return a.isCompleted ? 1 : -1;
+        if (sortMode === 'priority') {
+          const map = { high: 0, medium: 1, low: 2 };
+          return map[a.priority] - map[b.priority];
+        }
+        return a.deadline - b.deadline;
+      });
+
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.isCompleted).length;
+      const overdue = tasks.filter(t => !t.isCompleted && t.deadline < new Date()).length;
+      const pending = total - completed;
+      const progress = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+      document.getElementById('progress-percent').innerText = `${progress}%`;
+      document.getElementById('progress-summary').innerText = `${completed} of ${total} completed`;
+      document.getElementById('progress-fill').style.width = `${progress}%`;
+      document.getElementById('stat-done').innerText = `${completed} Done`;
+      document.getElementById('stat-pending').innerText = `${pending} Pending`;
+      document.getElementById('stat-overdue').innerText = `${overdue} Overdue`;
+      document.getElementById('sub-stats').innerText = `${pending} pending • ${overdue} overdue`;
+      document.getElementById('stat-overdue-chip').style.display = overdue > 0 ? 'flex' : 'none';
+
+      const badge = document.getElementById('badge-status');
+      if (progress >= 100) { badge.innerText = 'UNSTOPPABLE 🏆'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#30D158]/15 border border-[#30D158]/40 text-[#30D158]'; }
+      else if (progress >= 75) { badge.innerText = 'CRUSHING IT ⚡'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#00E5FF]/15 border border-[#00E5FF]/40 text-[#00E5FF]'; }
+      else if (progress >= 50) { badge.innerText = 'HALFWAY THERE 💪'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FF9F0A]/15 border border-[#FF9F0A]/40 text-[#FF9F0A]'; }
+      else { badge.innerText = 'LOCKED IN 🎯'; badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#6C5CE7]/15 border border-[#6C5CE7]/40 text-[#8C7CFF]'; }
+
+      const list = document.getElementById('task-list');
+      list.innerHTML = '';
+      filtered.forEach(task => {
+        const isOverdue = !task.isCompleted && task.deadline < new Date();
+        const prioColor = priorityColors[task.priority];
+        const card = document.createElement('div');
+        card.className = `group bg-[#1A1A1E] border ${isOverdue ? 'border-[#FF453A]/60' : 'border-[#2C2C34]'} rounded-2xl overflow-hidden flex transition shadow-md`;
+        card.innerHTML = `
+          <div class="w-1.5 shrink-0" style="background-color: ${task.isCompleted ? '#636366' : prioColor}"></div>
+          <div class="flex-1 p-3.5">
+            <div class="flex items-start space-x-3">
+              <button onclick="toggleTask('${task.id}')" class="w-5 h-5 rounded-md border ${task.isCompleted ? 'bg-[#30D158] border-[#30D158]' : 'border-[#A1A1A6]/50'} flex items-center justify-center shrink-0 mt-0.5">
+                ${task.isCompleted ? '<i class="fa-solid fa-check text-black text-[10px]"></i>' : ''}
+              </button>
+              <div class="flex-1 cursor-pointer" onclick="toggleTask('${task.id}')">
+                <p class="text-sm font-semibold leading-snug ${task.isCompleted ? 'line-through text-[#636366]' : 'text-[#F5F5F7]'}">${task.title}</p>
+                <div class="flex items-center space-x-2 mt-2 text-[10px]">
+                  <span class="px-2 py-0.5 rounded bg-[#24242A] text-[#A1A1A6] font-medium border border-[#2C2C34]">${task.category}</span>
+                  <span class="flex items-center space-x-1 ${isOverdue ? 'text-[#FF453A] font-bold' : 'text-[#A1A1A6]'}">
+                    <i class="fa-regular fa-clock text-[9px]"></i>
+                    <span>${formatTime(task.deadline)} (${formatRelative(task.deadline, task.isCompleted)})</span>
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center space-x-1 shrink-0">
+                ${task.notifyFriendOnMiss ? `
+                  <button onclick="triggerAlarmRing('${task.id}')" title="Test Ring this alarm" class="w-6 h-6 rounded-full bg-[#FF2D55]/15 text-[#FF2D55] flex items-center justify-center text-[11px] hover:scale-110 transition">
+                    <i class="fa-solid fa-bell"></i>
+                  </button>
+                ` : ''}
+                <button onclick="deleteTask('${task.id}')" class="w-6 h-6 rounded-full text-[#636366] hover:text-[#FF453A] flex items-center justify-center text-xs"><i class="fa-regular fa-trash-can"></i></button>
+              </div>
+            </div>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function toggleTask(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) {
+        t.isCompleted = !t.isCompleted;
+        if (t.isCompleted && t.notifyFriendOnMiss) {
+          triggerSimulatedTelegramAlert('completed', t.title);
+        }
+        render();
+      }
+    }
+    function deleteTask(id) { tasks = tasks.filter(x => x.id !== id); render(); }
+    function setCategoryFilter(cat) {
+      selectedCategoryFilter = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => btn.className = 'cat-btn px-3.5 py-1.5 rounded-full bg-[#1A1A1E] text-[#A1A1A6] font-medium whitespace-nowrap border border-[#2C2C34]');
+      const activeBtn = document.getElementById(`cat-${cat}`);
+      if (activeBtn) activeBtn.className = 'cat-btn px-3.5 py-1.5 rounded-full bg-[#6C5CE7] text-white font-semibold whitespace-nowrap border border-[#8C7CFF]';
+      render();
+    }
+    function setPriorityFilter(prio) {
+      selectedPriorityFilter = prio;
+      document.querySelectorAll('.prio-btn').forEach(btn => btn.className = 'prio-btn px-2.5 py-1 rounded-md bg-[#1A1A1E] border border-[#2C2C34] text-[#A1A1A6] text-[11px] font-medium');
+      if (!prio) { document.getElementById('prio-all').className = 'prio-btn px-2.5 py-1 rounded-md bg-[#24242A] text-white text-[11px] font-semibold'; }
+      else { const target = document.getElementById(`prio-${prio}`); target.className = `prio-btn px-2.5 py-1 rounded-md bg-[${priorityColors[prio]}]/20 border border-[${priorityColors[prio]}] text-[${priorityColors[prio]}] text-[11px] font-bold`; }
+      render();
+    }
+    function toggleSort() {
+      sortMode = sortMode === 'deadline' ? 'priority' : 'deadline';
+      document.getElementById('sort-label').innerText = sortMode === 'deadline' ? 'Deadline' : 'Priority';
+      render();
+    }
+
+    // Alarm & Telegram Trigger
+    function triggerAlarmRing(taskId) {
+      activeRingingTask = tasks.find(t => t.id === taskId) || tasks.find(t => !t.isCompleted) || tasks[0];
+      if (!activeRingingTask) return;
+      document.getElementById('ring-title').innerText = activeRingingTask.title;
+      document.getElementById('ring-category').innerText = activeRingingTask.category;
+      const prioEl = document.getElementById('ring-priority');
+      prioEl.innerText = `${activeRingingTask.priority.toUpperCase()} PRIORITY`;
+      prioEl.className = `px-2.5 py-1 rounded-md bg-[${priorityColors[activeRingingTask.priority]}]/20 text-[${priorityColors[activeRingingTask.priority]}] text-[10px] font-bold border border-[${priorityColors[activeRingingTask.priority]}]/40`;
+
+      // Auto dispatch Telegram Missed Alert
+      triggerSimulatedTelegramAlert('missed', activeRingingTask.title);
+
+      document.getElementById('alarm-ring-screen').classList.remove('hidden');
+    }
+
+    function resolveAlarmDone() {
+      if (activeRingingTask) {
+        activeRingingTask.isCompleted = true;
+        triggerSimulatedTelegramAlert('completed', activeRingingTask.title);
+      }
+      document.getElementById('alarm-ring-screen').classList.add('hidden');
+      render();
+    }
+    function resolveAlarmSnooze() {
+      if (activeRingingTask) activeRingingTask.deadline = new Date(Date.now() + 600000);
+      document.getElementById('alarm-ring-screen').classList.add('hidden');
+      render();
+    }
+
+    function triggerSimulatedTelegramAlert(type, missionTitle) {
+      const toast = document.getElementById('telegram-toast');
+      const msg = document.getElementById('tg-toast-msg');
+      if (type === 'test') {
+        msg.innerHTML = `<b>⚡ GrindAlarm Connected!</b><br>Hello Rohit! You are set as the accountability partner.`;
+      } else if (type === 'missed') {
+        msg.innerHTML = `🚨 <b>MISSED DEADLINE ALERT!</b><br>Rohit, your friend missed: <i>"${missionTitle || 'Grind Mission'}"</i>! Call them now!`;
+      } else if (type === 'completed') {
+        msg.innerHTML = `✅ <b>MISSION CRUSHED!</b><br>Rohit, your friend just completed: <i>"${missionTitle || 'Grind Mission'}"</i>!`;
+      }
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4500);
+    }
+
+    // Settings
+    function openSettingsModal() { document.getElementById('settings-modal').classList.remove('hidden'); }
+    function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+    function saveTelegramConfig() {
+      alert('Telegram Accountability Partner saved to SharedPreferences!');
+      closeSettingsModal();
+    }
+
+    function openAddModal() {
+      document.getElementById('input-title').value = '';
+      modalCategory = 'Grind Work';
+      modalPriority = 'high';
+      setModalPriority('high');
+      renderModalCategories();
+      setPresetDeadline('tonight');
+      document.getElementById('input-accountability').checked = true;
+      document.getElementById('task-modal').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('task-modal').classList.add('hidden'); }
+    function renderModalCategories() {
+      const container = document.getElementById('modal-categories');
+      container.innerHTML = '';
+      categories.forEach(cat => {
+        const isSel = cat === modalCategory;
+        const btn = document.createElement('button');
+        btn.className = `px-3 py-1.5 rounded-lg border text-xs font-medium ${isSel ? 'bg-[#6C5CE7] border-[#8C7CFF] text-white' : 'bg-[#0E0E10] border-[#2C2C34] text-[#A1A1A6]'}`;
+        btn.innerText = cat;
+        btn.onclick = () => { modalCategory = cat; renderModalCategories(); };
+        container.appendChild(btn);
+      });
+    }
+    function setModalPriority(prio) {
+      modalPriority = prio;
+      ['high', 'medium', 'low'].forEach(p => {
+        const el = document.getElementById(`mp-${p}`);
+        if (p === prio) el.className = `prio-select-btn py-2.5 rounded-xl border border-[${priorityColors[p]}] bg-[${priorityColors[p]}]/20 text-[${priorityColors[p]}] text-xs font-bold flex flex-col items-center`;
+        else el.className = `prio-select-btn py-2.5 rounded-xl border border-[#2C2C34] bg-[#0E0E10] text-[#A1A1A6] text-xs font-medium flex flex-col items-center`;
+      });
+    }
+    function setPresetDeadline(preset) {
+      const now = new Date();
+      if (preset === 'tonight') { now.setHours(23, 59, 0, 0); modalDeadline = now; }
+      else { const t = new Date(now.getTime() + preset * 3600000); modalDeadline = t; }
+    }
+    function saveModalTask() {
+      const title = document.getElementById('input-title').value.trim();
+      if (!title) { alert('Please enter a title!'); return; }
+      tasks.unshift({ id: Date.now().toString(), title, category: modalCategory, priority: modalPriority, deadline: modalDeadline, isCompleted: false, notifyFriendOnMiss: document.getElementById('input-accountability').checked });
+      closeModal();
+      render();
+    }
+
+    // AI Scanner
+    function openScanSheet() { document.getElementById('scan-sheet').classList.remove('hidden'); }
+    function closeScanSheet() { document.getElementById('scan-sheet').classList.add('hidden'); }
+    function simulateScan(sourceName) {
+      closeScanSheet();
+      extractedRoutineItems = [
+        { id: 'ex-1', title: 'Calculus III Differential Equations Chapter 4', category: 'Syllabus', priority: 'high', time: '17:00', selected: true },
+        { id: 'ex-2', title: 'Chest, Shoulders & Triceps Hypertrophy Split', category: 'Workout', priority: 'high', time: '19:30', selected: true },
+        { id: 'ex-3', title: 'Distributed Systems Raft Consensus Milestone', category: 'Assignment', priority: 'medium', time: '22:00', selected: true },
+        { id: 'ex-4', title: 'Dynamic Programming & Graph Traversal LeetCode', category: 'Grind Work', priority: 'medium', time: '23:30', selected: true }
+      ];
+      renderExtractedTasks();
+      document.getElementById('routine-preview-screen').classList.remove('hidden');
+    }
+    function renderExtractedTasks() {
+      const container = document.getElementById('extracted-tasks-list');
+      container.innerHTML = '';
+      extractedRoutineItems.forEach((item, idx) => {
+        const prioColor = priorityColors[item.priority];
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-xl border ${item.selected ? 'border-[#2C2C34] bg-[#1A1A1E]' : 'border-[#2C2C34]/40 bg-[#1A1A1E]/40'} flex items-start space-x-3`;
+        card.innerHTML = `
+          <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="extractedRoutineItems[${idx}].selected = !extractedRoutineItems[${idx}].selected; renderExtractedTasks();" class="w-4 h-4 accent-[#6C5CE7] mt-0.5">
+          <div class="flex-1">
+            <p class="text-xs font-bold ${item.selected ? 'text-white' : 'text-[#636366]'}">${item.title}</p>
+            <div class="flex items-center space-x-2 mt-2 text-[10px]">
+              <span class="px-2 py-0.5 rounded bg-[#24242A] text-[#A1A1A6]">${item.category}</span>
+              <span class="px-2 py-0.5 rounded border text-[${prioColor}] border-[${prioColor}]/40 bg-[${prioColor}]/15 font-bold">${item.priority.toUpperCase()}</span>
+              <span class="text-[#00E5FF]">Today at ${item.time}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+      const sel = extractedRoutineItems.filter(x => x.selected).length;
+      document.getElementById('btn-import-text').innerText = `Import ${sel} Missions & Set Alarms`;
+    }
+    function toggleExtractedSelectAll() {
+      const anySelected = extractedRoutineItems.some(x => x.selected);
+      extractedRoutineItems.forEach(x => x.selected = !anySelected);
+      renderExtractedTasks();
+    }
+    function confirmImportRoutine() {
+      const sel = extractedRoutineItems.filter(x => x.selected);
+      sel.forEach(item => {
+        const [hr, min] = item.time.split(':');
+        const dt = new Date(); dt.setHours(parseInt(hr), parseInt(min), 0, 0);
+        tasks.unshift({ id: Date.now().toString() + Math.random(), title: item.title, category: item.category, priority: item.priority, deadline: dt, isCompleted: false, notifyFriendOnMiss: true });
+      });
+      document.getElementById('routine-preview-screen').classList.add('hidden');
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
